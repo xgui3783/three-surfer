@@ -237,10 +237,16 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
   private animatable: IAnimatable[] = []
 
   private ambience: Ambience
+  private width: number
+  private height: number
 
   constructor(el: HTMLElement, options?: IThreeSurferOptions){
-    this.el = el
     if (options) this.options = options
+
+    this.el = el
+    
+    this.width = this.el.clientWidth
+    this.height = this.el.clientHeight
 
     this.setup()
     this.setSize()
@@ -314,7 +320,7 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
 
   setup() {
     this.scene = new THREE.Scene()
-    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1e3)
+    this.camera = new THREE.PerspectiveCamera(75, this.width / this.height, 0.1, 1e3)
     
     this.camera.position.set(200, 0, 20)
     // by default, camera.up is to positive x axis ... I think
@@ -335,8 +341,8 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
     this.raycaster = new THREE.Raycaster()
     const mousemoveListener = ((ev: MouseEvent) => {
       this.mouse ||= new THREE.Vector2()
-      this.mouse.x = ( ev.clientX / window.innerWidth ) * 2 - 1
-      this.mouse.y = - ( ev.clientY / window.innerHeight ) * 2 + 1
+      this.mouse.x = ( ev.clientX / this.width ) * 2 - 1
+      this.mouse.y = - ( ev.clientY / this.height ) * 2 + 1
       this.raycaster.setFromCamera( this.mouse, this.camera );
       const intersects = this.raycaster.intersectObjects(this.scene.children, true)
       let firstIntersect = intersects &&
@@ -502,9 +508,13 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
   }
 
   setSize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight
+    
+    this.width = this.el.clientWidth
+    this.height = this.el.clientHeight
+
+    this.camera.aspect = this.width / this.height
     this.camera.updateProjectionMatrix()
-    this.renderer.setSize( window.innerWidth, window.innerHeight )
+    this.renderer.setSize( this.width, this.height )
   }
 
   private disposeCb: (() => void)[] = []

@@ -1,6 +1,6 @@
 {
   "name": "three-surfer",
-  "version": "0.0.18",
+  "version": "0.0.19",
   "description": "ThreeJS wrapper for freesurfer gifti files",
   "main": "index.js",
   "scripts": {
