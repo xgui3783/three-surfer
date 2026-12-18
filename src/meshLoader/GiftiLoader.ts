@@ -1,4 +1,4 @@
-import * as THREE from 'three/build/three.module'
+import * as THREE from 'three'
 import { parseGiiMesh } from './GiftiBase'
 import { IMeshLoader } from './LoaderBase'
 type TGiftiMeshLoaderInput = string

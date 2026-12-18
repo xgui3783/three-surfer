@@ -98,7 +98,7 @@ export function parseGiiColorIdx(giiString: string) {
   }
   
   const intentLabel = da.filter(item => {
-    return item?.attributes?.Intent === 'NIFTI_INTENT_LABEL'
+    return item?.attributes?.Intent === 'NIFTI_INTENT_LABEL' || item?.attributes?.Intent === 'NIFTI_INTENT_NONE'
   })
   if (intentLabel.length > 0) {
     return intentLabel

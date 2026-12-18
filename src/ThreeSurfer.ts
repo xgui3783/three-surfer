@@ -1,7 +1,7 @@
 import GiftiMeshLoader from './meshLoader/GiftiLoader'
 import { parseGiiColorIdx, parseGii, parseGiiMesh, castF32UInt16 } from './meshLoader/GiftiBase'
 import { fetchRaw, fetchStr } from './resLoader/UrlLoader'
-import * as THREE from 'three/build/three.module'
+import * as THREE from 'three'
 import IDisposable from './Disposable'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import IAnimatable from './Animatable'
@@ -103,14 +103,14 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
 
   private scene: THREE.Scene
   private camera: THREE.PerspectiveCamera
-  private renderer: THREE.Renderer
+  private renderer: THREE.WebGLRenderer
   private origin: THREE.Object3D
   private el: HTMLElement
 
   private gridHelper: THREE.GridHelper
   private animateHook: (() => void) [] = []
 
-  private customColormap: WeakMap<THREE.Geometry, TWeakmap> = new WeakMap()
+  private customColormap: WeakMap<THREE.BufferGeometry, TWeakmap> = new WeakMap()
   private giftiLoader = new GiftiMeshLoader()
 
   private raycaster: THREE.Raycaster
@@ -132,14 +132,14 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
     return geom
   }
 
-  unloadMesh(geom: THREE.Geometry) {
+  unloadMesh(geom: THREE.BufferGeometry) {
     const obj = this.customColormap.get(geom)
     if (obj && obj.mesh) {
       this.origin.remove(obj.mesh)
     }
   }
 
-  redraw(geometry: THREE.Geometry) {
+  redraw(geometry: THREE.BufferGeometry) {
     this.unloadMesh(geometry)
     const colormap = this.customColormap.get(geometry)
     if (!colormap) {
@@ -172,7 +172,7 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
     })
   }
 
-  applyColorMap(geometry: THREE.Geometry, idxMap?: number[], colormapOption?: IThreeColorMapOptions) {
+  applyColorMap(geometry: THREE.BufferGeometry, idxMap?: number[], colormapOption?: IThreeColorMapOptions) {
     if (!geometry) {
       throw new Error(`geometry needs to be defined to apply color map`)
     }
@@ -201,6 +201,7 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
         }, { min: Infinity, max: -Infinity })
         
         const uuid = getUuid()
+        console.log("foo", min, max, idxMap)
         const shaders = getVertexFrag({
           type: usePreset || EnumColorMapName.MAGMA,
           id: uuid
@@ -354,10 +355,11 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
       
       // dispatch event
       let detail: IThreeSurferMouseEvent
-      if (firstIntersect) {
+      if (firstIntersect && firstIntersect.object instanceof THREE.Mesh) {
+        const intersectedMesh = firstIntersect.object
         const faceIndex = firstIntersect.faceIndex
-        const bufferGeomVertexIndices = firstIntersect.object.geometry.index.array.slice(faceIndex * 3, (faceIndex +1) * 3)
-        const position = firstIntersect.object.geometry.attributes.position
+        const bufferGeomVertexIndices = intersectedMesh.geometry.index.array.slice(faceIndex * 3, (faceIndex +1) * 3)
+        const position = intersectedMesh.geometry.attributes.position
         
         const pt0 = new THREE.Vector3(
           position.getX(bufferGeomVertexIndices[0]),
@@ -407,12 +409,12 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
             faceIndex,
             verticesIndicies,
             vertexIndex: bufferGeomVertexIndices[idx],
-            geometry: firstIntersect.object?.geometry,
+            geometry: intersectedMesh.geometry,
           },
           mouse: ev,
         }
         if (this.customColormap) {
-          const obj = this.customColormap.get(firstIntersect.object?.geometry)
+          const obj = this.customColormap.get(intersectedMesh.geometry)
           if (!!(obj?.idxMap)) {
             detail.colormap = {
               verticesValue: (Array.from(bufferGeomVertexIndices) as number[]).map(idx => obj.idxMap[idx])
@@ -460,32 +462,37 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
 
       // setup highlight, if set
       if (this.options.highlightHovered) {
-        if (firstIntersect) {
+        if (firstIntersect && firstIntersect.object instanceof THREE.Mesh) {
           const meshInteracted = firstIntersect.object
 
           const faceIndex = firstIntersect.faceIndex
 
-					const linePosition = this.highlightLine.geometry.attributes.position
-					const meshPosition = meshInteracted.geometry.attributes.position
-          
-          const bufferGeomVertexIndices = firstIntersect.object.geometry.index.array.slice(faceIndex * 3, (faceIndex +1) * 3)
-          
-          linePosition.copyAt( 0, meshPosition, bufferGeomVertexIndices[0] )
-					linePosition.copyAt( 1, meshPosition, bufferGeomVertexIndices[1] )
-					linePosition.copyAt( 2, meshPosition, bufferGeomVertexIndices[2] )
-					linePosition.copyAt( 3, meshPosition, bufferGeomVertexIndices[0] )
-          
-          if (LINE_ZFIGHTING_MULTIPLE !== 0) {
-            const face = firstIntersect.face
-            const normalM = new THREE.Matrix4()
-            normalM.setPosition(
-              face.normal.multiplyScalar(LINE_ZFIGHTING_MULTIPLE)
-            )
-            linePosition.applyMatrix4(normalM)
+          const linePosition = this.highlightLine.geometry.attributes.position
+          const meshPosition = meshInteracted.geometry.attributes.position
+
+          if (
+            linePosition instanceof THREE.BufferAttribute &&
+            meshPosition instanceof THREE.BufferAttribute
+          ) {
+            const bufferGeomVertexIndices = meshInteracted.geometry.index.array.slice(faceIndex * 3, (faceIndex +1) * 3)
+
+            linePosition.copyAt( 0, meshPosition, bufferGeomVertexIndices[0] )
+            linePosition.copyAt( 1, meshPosition, bufferGeomVertexIndices[1] )
+            linePosition.copyAt( 2, meshPosition, bufferGeomVertexIndices[2] )
+            linePosition.copyAt( 3, meshPosition, bufferGeomVertexIndices[0] )
+
+            if (LINE_ZFIGHTING_MULTIPLE !== 0) {
+              const face = firstIntersect.face
+              const normalM = new THREE.Matrix4()
+              normalM.setPosition(
+                face.normal.multiplyScalar(LINE_ZFIGHTING_MULTIPLE)
+              )
+              linePosition.applyMatrix4(normalM)
+            }
+            meshInteracted.updateMatrix()
+            this.highlightLine.geometry.applyMatrix4( meshInteracted.matrix )
+            this.highlightLine.visible = true
           }
-          meshInteracted.updateMatrix()
-					this.highlightLine.geometry.applyMatrix4( meshInteracted.matrix )
-          this.highlightLine.visible = true
         } else {
           this.highlightLine.visible = false
         }

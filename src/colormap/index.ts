@@ -1,6 +1,6 @@
 import { IColormapConfig } from './base'
 import { EnumColorMapName, mapKeyColorMap } from './util'
-import * as THREE from 'three/build/three.module'
+import * as THREE from 'three'
 const ATTR_IDX = `vertexIdx`
 const V_CUSTOM_COLOR = `vCustomColor`
 const ATTR_INTENSITY = `intensity`
@@ -48,12 +48,14 @@ function getVertexFragCustom(colorMap: Map<number, [number, number, number]>):IP
         `varying vec3 ${V_CUSTOM_COLOR};`,
         s,
       ].join('\n'))
-      .replace(/gl_FragColor.+$/m, s => {
-        return [
-          s,
-          `gl_FragColor *=  vec4(${V_CUSTOM_COLOR}, 1.);`,
-        ].join('\n')
-      })
+      // three.js builds the final colour inside the <opaque_fragment> chunk
+      // (`gl_FragColor = vec4( outgoingLight, diffuseColor.a )`). onBeforeCompile
+      // sees the shader before #include expansion, so we append our multiply
+      // right after that include - same position the literal assignment used to be.
+      .replace('#include <opaque_fragment>', s => [
+        s,
+        `gl_FragColor *=  vec4(${V_CUSTOM_COLOR}, 1.);`,
+      ].join('\n'))
   }
   return {
     updateFrag,
@@ -128,12 +130,11 @@ function getVertexFrag(option: IColormapConfig & { type: EnumColorMapName, id: s
       ].join('\n'))
       .replace('void main()', s => 
         `${premain}\n${s}`)
-      .replace(/gl_FragColor.+$/m, s => {
-        return [
-          s,
-          `gl_FragColor *=  vec4(${V_CM_COLOR}, 1.);`,
-        ].join('\n')
-      })
+      // see note in getVertexFragCustom: inject after the opaque_fragment include
+      .replace('#include <opaque_fragment>', s => [
+        s,
+        `gl_FragColor *=  vec4(${V_CM_COLOR}, 1.);`,
+      ].join('\n'))
   }
     
   return {

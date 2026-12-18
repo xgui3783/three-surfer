@@ -1,27 +1,24 @@
 {
   "name": "three-surfer",
-  "version": "0.0.19",
+  "version": "0.1.0",
   "description": "ThreeJS wrapper for freesurfer gifti files",
-  "main": "index.js",
+  "main": "dist/bundle.js",
   "scripts": {
-    "dev": "rollup -c -w",
-    "build": "NDOE_ENV=production rollup -c"
+    "dev": "vite",
+    "build": "vite build"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
-  "devDependencies": {
-    "@rollup/plugin-commonjs": "^17.1.0",
-    "@rollup/plugin-typescript": "^8.2.0",
-    "comlink": "^4.3.0",
+  "dependencies": {
     "gifti-reader-js": "0.4.4",
-    "npm": "^7.6.0",
-    "rollup": "^2.40.0",
-    "rollup-plugin-serve": "^1.1.0",
-    "rollup-plugin-terser": "^7.0.2",
-    "three": "^0.126.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
     "tslib": "^2.1.0",
-    "typescript": "^4.2.2"
+    "typescript": "^5.6.0",
+    "vite": "^8.4.4"
   },
   "homepage": "https://github.com/xgui3783/three-surfer.git",
   "repository": {

@@ -1,4 +1,4 @@
-import { BufferGeometry } from 'three/build/three.module'
+import { BufferGeometry } from 'three'
 
 export interface IMeshLoader<T> {
   load(arg: T): Promise<BufferGeometry>

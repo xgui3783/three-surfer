@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>three-surfer dev</title>
+  <style>
+    html,body, #container
+    {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="container"></div>
+  <script type="module">
+    import ThreeSurfer from '/src/main.ts'
+
+    function randomRgb(){
+      return [
+        Math.random(),
+        Math.random(),
+        Math.random(),
+      ]
+    }
+
+    const el = document.getElementById('container')
+    const ts = new ThreeSurfer(el, {highlightHovered: true})
+
+    const meshL = await ts.loadMesh('https://neuroglancer.humanbrainproject.eu/precomputed/freesurfer/20210305/fsaverage/fsaverage/lh.white.gii')
+    const meshR = await ts.loadMesh('https://neuroglancer.humanbrainproject.eu/precomputed/freesurfer/20210305/fsaverage/fsaverage/rh.white.gii')
+    const labelL = await ts.loadColormap('https://data-proxy.ebrains.eu/api/v1/public/buckets/d-f1fe19e8-99bd-44bc-9616-a52850680777/fsaverage_surface/lh.JulichBrainAtlas_3.1.label.gii')
+    const labelR = await ts.loadColormap('https://data-proxy.ebrains.eu/api/v1/public/buckets/d-f1fe19e8-99bd-44bc-9616-a52850680777/fsaverage_surface/rh.JulichBrainAtlas_3.1.label.gii')
+    const cfooL = await ts.loadColormap('http://localhost:5173/dist/sub-01/anat/sub-01_hemi-L_space-fsaverage_desc-layer6cyto3l70_celldensity.shape.gii')
+    const cfooR = await ts.loadColormap('http://localhost:5173/dist/sub-01/anat/sub-01_hemi-R_space-fsaverage_desc-layer6cyto3l70_celldensity.shape.gii')
+    
+    let colorIdx1 = labelL[0].getData()
+    if (labelL[0].attributes.DataType === 'NIFTI_TYPE_INT16') {
+      colorIdx1 = ThreeSurfer.GiftiBase.castF32UInt16(colorIdx1)
+    }
+
+    let colorIdx2 = labelR[0].getData()
+    if (labelR[0].attributes.DataType === 'NIFTI_TYPE_INT16') {
+      colorIdx2 = ThreeSurfer.GiftiBase.castF32UInt16(colorIdx2)
+    }
+
+    const lhCM = new Map()
+    colorIdx1.forEach(v => {
+      if (lhCM.has(v)) {
+        
+        return
+      }
+      lhCM.set(v, randomRgb())
+    })
+
+    ts.applyColorMap(
+      meshL,
+      cfooL[0].getData(),
+      // { usePreset: 'magma' }
+    )
+
+    const rhCM = new Map()
+
+    colorIdx2.forEach(v => {
+      if (rhCM.has(v)) {
+        return
+      }
+      rhCM.set(v, randomRgb())
+    })
+    ts.applyColorMap(
+      meshR,
+      cfooR[0].getData(),
+      // { usePreset: 'magma' }
+    )
+
+    el.addEventListener(ThreeSurfer.CUSTOM_EVENTNAME_UPDATED, (ev) => {
+      const detail = ev.detail
+      // console.log(ev.detail.data)
+    })
+    window.obj = {
+      ts,
+      meshL,
+      meshR,
+    }
+  </script>
+</body>
+</html>

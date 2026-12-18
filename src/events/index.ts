@@ -1,9 +1,9 @@
-import * as THREE from 'three/build/three.module'
+import * as THREE from 'three'
 
 export interface IThreeSurferMouseEvent {
   mouse: MouseEvent
   mesh: {
-    geometry: THREE.Geometry
+    geometry: THREE.BufferGeometry
     faceIndex: number
     vertexIndex: number
     verticesIndicies: number[]
