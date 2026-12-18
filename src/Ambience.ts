@@ -32,7 +32,7 @@ export default class Ambience implements IAnimatable{
     this.direction2.lookAt(0, 0, 0)
     this.origin.add(this.direction2)
 
-    this.ambience = new THREE.AmbientLight(0xffffff, 0.5 * m)
+    this.ambience = new THREE.AmbientLight(0xffffff, 0.25 * m)
     this.origin.add(this.ambience)
   }
 
