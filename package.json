@@ -1,6 +1,6 @@
 {
   "name": "three-surfer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ThreeJS wrapper for freesurfer gifti files",
   "main": "dist/bundle.js",
   "scripts": {
@@ -23,7 +23,7 @@
   "homepage": "https://github.com/xgui3783/three-surfer.git",
   "repository": {
     "type": "git",
-    "url": "https://github.com/xgui3783/three-surfer.git"
+    "url": "git+https://github.com/xgui3783/three-surfer.git"
   },
   "files": [
     "dist/bundle.js"

@@ -11,9 +11,19 @@ export interface IPatchShader {
   updateVertex: (vertexShader: string) => string
   updateFrag: (fragmentShader: string) => string
   getUniforms?: () => any
+  // threejs keys its compiled program cache (partly) on
+  // material.customProgramCacheKey(). Without a distinct key per colormap,
+  // consecutive materials collide on the cache and reuse a stale program, so
+  // onBeforeCompile never re-runs and the colormap never updates.
+  cacheKey: string
 }
 
 let GLOBAL_MAX = - Infinity
+
+let ID_COUNTER = 0
+function nextCacheId() {
+  return `${Date.now().toString(36)}-${(ID_COUNTER++).toString(36)}`
+}
 
 function getVertexFragCustom(colorMap: Map<number, [number, number, number]>):IPatchShader {
   const keys = Array.from(colorMap.keys())
@@ -58,6 +68,7 @@ function getVertexFragCustom(colorMap: Map<number, [number, number, number]>):IP
       ].join('\n'))
   }
   return {
+    cacheKey: `custom-${nextCacheId()}`,
     updateFrag,
     updateVertex,
     getUniforms: () => {
@@ -138,6 +149,7 @@ function getVertexFrag(option: IColormapConfig & { type: EnumColorMapName, id: s
   }
     
   return {
+    cacheKey: `preset-${type}-${id}`,
     updateVertex,
     updateFrag,
   }

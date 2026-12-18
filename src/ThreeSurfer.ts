@@ -147,10 +147,18 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
     }
     
     const { mesh, shaders } = colormap
-    const { updateVertex, updateFrag, getUniforms } = shaders || {}
-    
+    const { updateVertex, updateFrag, getUniforms, cacheKey } = shaders || {}
+
     const material = this.defaultMaterial.clone()
-    
+
+    // onBeforeCompile is defined inline here, so its .toString() (threejs'
+    // default program cache key) is identical for every colormap. Give each
+    // colormap a distinct key so threejs recompiles instead of reusing a stale
+    // program.
+    if (cacheKey) {
+      material.customProgramCacheKey = () => cacheKey
+    }
+
     material.onBeforeCompile = function(shader) {
       if (getUniforms) {
         shader.uniforms = {
@@ -180,11 +188,17 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
 
     const { shaders, ...rest } = colormap || { mesh: null } as TWeakmap
     if (!idxMap) {
+      // clearing the colormap: drop any attributes a previous call left behind
+      geometry.deleteAttribute(ATTR_IDX)
+      geometry.deleteAttribute(ATTR_INTENSITY)
       this.customColormap.set(geometry, { ...rest })
     } else {
 
       const { custom, usePreset } = colormapOption || {}
       if (custom) {
+        // switching to a custom map: ensure the preset attribute from a prior
+        // call no longer lingers on the geometry
+        geometry.deleteAttribute(ATTR_INTENSITY)
         const shaders = getVertexFragCustom(custom)
         geometry.setAttribute(ATTR_IDX, new THREE.Float32BufferAttribute(idxMap, 1))
         this.customColormap.set(geometry, {
@@ -193,6 +207,9 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
           idxMap
         })
       } else {
+        // switching to a preset: ensure the custom attribute from a prior call
+        // no longer lingers on the geometry
+        geometry.deleteAttribute(ATTR_IDX)
         const { min, max } = idxMap.reduce<{ min: number, max: number}>((acc, curr) => {
           const returnObj = { ...acc }
           if (curr < acc.min) returnObj.min = curr
@@ -201,7 +218,6 @@ export default class ThreeSurfer implements IDisposable, IAnimatable{
         }, { min: Infinity, max: -Infinity })
         
         const uuid = getUuid()
-        console.log("foo", min, max, idxMap)
         const shaders = getVertexFrag({
           type: usePreset || EnumColorMapName.MAGMA,
           id: uuid
